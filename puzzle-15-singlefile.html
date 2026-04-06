@@ -1,0 +1,1008 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Puzzle 15 — Sliding Tile Game</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;500;700;800&display=swap" rel="stylesheet" />
+  <style>
+/* =========================================================
+   PUZZLE 15 — All-in-One
+   Theme: Retro-Mono / Terminal Aesthetic
+   ========================================================= */
+
+/* ── Variables ─────────────────────────────────────── */
+:root {
+  --bg:        #f4f1eb;
+  --bg2:       #eae6dd;
+  --surface:   #ffffff;
+  --border:    #c8c2b4;
+  --border2:   #a89e8e;
+  --text:      #1a1714;
+  --text2:     #6b6459;
+  --text3:     #a09590;
+  --accent:    #d4410b;
+  --accent2:   #f5a623;
+  --green:     #2a7d4f;
+  --green-bg:  #d6ede2;
+  --tile-bg:   #ffffff;
+  --tile-cor:  #2a7d4f;
+  --tile-cor-t:#ffffff;
+  --shadow:    0 2px 0 #c8c2b4;
+  --shadow-lg: 0 4px 0 #b8b2a4;
+  --font-head: 'Syne', sans-serif;
+  --font-mono: 'Space Mono', monospace;
+  --radius:    6px;
+  --radius-lg: 10px;
+  --tile-size: 76px;
+  --gap:       6px;
+}
+
+[data-theme="dark"] {
+  --bg:        #12110f;
+  --bg2:       #1c1a17;
+  --surface:   #242220;
+  --border:    #3a3630;
+  --border2:   #4a4640;
+  --text:      #f0ece4;
+  --text2:     #9a9088;
+  --text3:     #5a5650;
+  --accent:    #e85c20;
+  --accent2:   #f5a623;
+  --green:     #3aad6a;
+  --green-bg:  #142b1e;
+  --tile-bg:   #2e2c28;
+  --tile-cor:  #1d6b40;
+  --tile-cor-t:#b8f0d0;
+  --shadow:    0 2px 0 #0a0908;
+  --shadow-lg: 0 4px 0 #080706;
+}
+
+/* ── Reset ─────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-head);
+  font-size: 15px;
+  line-height: 1.5;
+  min-height: 100vh;
+  transition: background 0.3s, color 0.3s;
+}
+
+/* ── Background grid ───────────────────────────────── */
+.bg-grid {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background-image:
+    linear-gradient(var(--border) 1px, transparent 1px),
+    linear-gradient(90deg, var(--border) 1px, transparent 1px);
+  background-size: 40px 40px;
+  opacity: 0.35;
+}
+
+/* ── App shell ─────────────────────────────────────── */
+.app {
+  position: relative;
+  z-index: 1;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 1.5rem 1rem 3rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+/* ── Header ────────────────────────────────────────── */
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 1rem;
+  border-bottom: 2px solid var(--text);
+}
+
+.header-left { display: flex; align-items: center; gap: 12px; }
+
+.logo {
+  width: 44px; height: 44px;
+  background: var(--text);
+  color: var(--bg);
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-mono);
+  font-size: 15px;
+  font-weight: 700;
+  border-radius: var(--radius);
+  letter-spacing: -1px;
+  flex-shrink: 0;
+}
+
+.site-title {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+  line-height: 1;
+}
+
+.site-sub {
+  font-size: 11px;
+  color: var(--text2);
+  font-family: var(--font-mono);
+  letter-spacing: 0.5px;
+}
+
+.header-right { display: flex; gap: 6px; }
+
+.icon-btn {
+  width: 36px; height: 36px;
+  border: 1.5px solid var(--border);
+  background: var(--surface);
+  color: var(--text2);
+  border-radius: var(--radius);
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+  transition: color 0.15s, border-color 0.15s, background 0.15s;
+}
+.icon-btn:hover { color: var(--text); border-color: var(--border2); background: var(--bg2); }
+
+/* ── Controls bar ──────────────────────────────────── */
+.controls-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.difficulty-group { display: flex; align-items: center; gap: 8px; }
+
+.group-label {
+  font-size: 12px;
+  color: var(--text2);
+  font-family: var(--font-mono);
+}
+
+.seg-control {
+  display: flex;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--surface);
+}
+
+.seg-btn {
+  padding: 6px 12px;
+  border: none;
+  background: transparent;
+  color: var(--text2);
+  font-family: var(--font-head);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+  border-right: 1px solid var(--border);
+}
+.seg-btn:last-child { border-right: none; }
+.seg-btn:hover { background: var(--bg2); color: var(--text); }
+.seg-btn.active { background: var(--text); color: var(--bg); }
+
+.primary-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  border-radius: var(--radius);
+  font-family: var(--font-head);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: var(--shadow);
+  transition: opacity 0.15s, transform 0.1s;
+  white-space: nowrap;
+}
+.primary-btn:hover { opacity: 0.88; }
+.primary-btn:active { transform: translateY(2px); box-shadow: none; }
+
+/* ── Stats ─────────────────────────────────────────── */
+.stats-row {
+  display: flex;
+  align-items: center;
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 10px 0;
+  overflow: hidden;
+}
+
+.stat {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 0 6px;
+}
+
+.stat-label {
+  font-size: 10px;
+  font-family: var(--font-mono);
+  color: var(--text3);
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+}
+
+.stat-value {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1;
+}
+
+.stat-value.mono { font-family: var(--font-mono); font-size: 17px; }
+.stat-value.accent { color: var(--accent); }
+
+.stat-divider {
+  width: 1px;
+  height: 36px;
+  background: var(--border);
+  flex-shrink: 0;
+}
+
+/* ── Progress bar ──────────────────────────────────── */
+.progress-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.progress-track {
+  flex: 1;
+  height: 6px;
+  background: var(--bg2);
+  border-radius: 99px;
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  background: var(--green);
+  border-radius: 99px;
+  width: 0%;
+  transition: width 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.progress-label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text3);
+  min-width: 32px;
+  text-align: right;
+}
+
+/* ── Board ─────────────────────────────────────────── */
+.board-container {
+  position: relative;
+  align-self: center;
+}
+
+.board {
+  display: grid;
+  grid-template-columns: repeat(4, var(--tile-size));
+  grid-template-rows: repeat(4, var(--tile-size));
+  gap: var(--gap);
+  padding: 12px;
+  background: var(--bg2);
+  border: 2px solid var(--text);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+}
+
+/* ── Tiles ─────────────────────────────────────────── */
+.tile {
+  width: var(--tile-size);
+  height: var(--tile-size);
+  border-radius: var(--radius);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+  font-weight: 700;
+  font-family: var(--font-head);
+  cursor: pointer;
+  border: 2px solid var(--border);
+  background: var(--tile-bg);
+  color: var(--text);
+  box-shadow: var(--shadow);
+  position: relative;
+  user-select: none;
+  transition:
+    transform 0.1s cubic-bezier(0.34,1.56,0.64,1),
+    box-shadow 0.1s,
+    background 0.2s,
+    border-color 0.2s;
+  will-change: transform;
+}
+
+.tile:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.tile.movable:hover {
+  transform: scale(1.06) translateY(-1px);
+  border-color: var(--border2);
+  box-shadow: var(--shadow-lg);
+  z-index: 2;
+}
+.tile.movable:active { transform: scale(0.96); box-shadow: none; }
+
+.tile.correct {
+  background: var(--tile-cor);
+  color: var(--tile-cor-t);
+  border-color: var(--green);
+  box-shadow: 0 2px 0 #1a5a38;
+}
+
+.tile.empty {
+  background: transparent;
+  border: 2px dashed var(--border);
+  box-shadow: none;
+  cursor: default;
+  pointer-events: none;
+}
+
+.tile.hint-glow {
+  animation: hint-pulse 0.7s ease 2;
+  border-color: var(--accent2);
+}
+
+@keyframes hint-pulse {
+  0%, 100% { transform: scale(1); border-color: var(--border); }
+  50% { transform: scale(1.08); border-color: var(--accent2); box-shadow: 0 0 0 3px rgba(245,166,35,0.3); }
+}
+
+.tile.slide-in {
+  animation: slide-pop 0.12s cubic-bezier(0.34,1.56,0.64,1);
+}
+@keyframes slide-pop {
+  0% { transform: scale(0.85); opacity: 0.6; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+.tile-idx {
+  position: absolute;
+  bottom: 4px;
+  right: 5px;
+  font-size: 9px;
+  font-family: var(--font-mono);
+  color: var(--text3);
+  opacity: 0.5;
+}
+.tile.correct .tile-idx { color: var(--tile-cor-t); opacity: 0.5; }
+
+/* ── Win screen ────────────────────────────────────── */
+.win-screen {
+  display: none;
+  position: absolute;
+  inset: 0;
+  background: rgba(42,125,79,0.97);
+  border-radius: var(--radius-lg);
+  z-index: 10;
+  align-items: center;
+  justify-content: center;
+  animation: win-in 0.3s ease;
+}
+.win-screen.show { display: flex; }
+
+@keyframes win-in {
+  0% { opacity: 0; transform: scale(0.95); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+.win-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 2rem;
+  text-align: center;
+}
+
+.win-star {
+  font-size: 48px;
+  animation: spin-star 0.6s cubic-bezier(0.34,1.56,0.64,1);
+  color: var(--accent2);
+}
+@keyframes spin-star {
+  0% { transform: scale(0) rotate(-180deg); }
+  100% { transform: scale(1) rotate(0deg); }
+}
+
+.win-title { font-size: 32px; font-weight: 800; color: #fff; letter-spacing: -1px; }
+.win-stats { font-family: var(--font-mono); font-size: 13px; color: rgba(255,255,255,0.75); margin-bottom: 4px; }
+
+.win-btn {
+  padding: 10px 28px;
+  background: #fff;
+  color: var(--green);
+  border: none;
+  border-radius: var(--radius);
+  font-family: var(--font-head);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 3px 0 rgba(0,0,0,0.15);
+  transition: opacity 0.15s, transform 0.1s;
+}
+.win-btn:hover { opacity: 0.9; }
+.win-btn:active { transform: translateY(2px); box-shadow: none; }
+
+/* ── Action row ────────────────────────────────────── */
+.action-row { display: flex; gap: 8px; justify-content: center; }
+
+.action-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  background: var(--surface);
+  color: var(--text2);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius);
+  font-family: var(--font-head);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  box-shadow: var(--shadow);
+  transition: color 0.15s, border-color 0.15s, background 0.15s, transform 0.1s;
+}
+.action-btn:hover { color: var(--text); border-color: var(--border2); background: var(--bg2); }
+.action-btn:active { transform: translateY(2px); box-shadow: none; }
+.action-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+/* ── Keyboard hint ─────────────────────────────────── */
+.kbd-hint {
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text3);
+}
+
+kbd {
+  display: inline-block;
+  padding: 1px 6px;
+  border: 1px solid var(--border2);
+  border-radius: 4px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  background: var(--surface);
+  color: var(--text2);
+}
+
+/* ── Leaderboard ───────────────────────────────────── */
+.leaderboard {
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 1rem;
+  margin-top: 0.5rem;
+}
+
+.lb-title {
+  font-size: 13px;
+  font-weight: 700;
+  font-family: var(--font-mono);
+  color: var(--text2);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 10px;
+}
+
+.lb-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+
+.lb-table th {
+  text-align: left;
+  font-size: 10px;
+  font-family: var(--font-mono);
+  color: var(--text3);
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  padding: 4px 8px 8px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.lb-table td {
+  padding: 7px 8px 7px 0;
+  border-bottom: 1px solid var(--border);
+  color: var(--text2);
+  font-family: var(--font-mono);
+}
+
+.lb-table tr:last-child td { border-bottom: none; }
+.lb-table td:first-child { color: var(--text); font-family: var(--font-head); font-weight: 500; }
+.lb-table td.highlight { color: var(--accent); font-weight: 700; }
+
+/* ── Responsive ────────────────────────────────────── */
+@media (max-width: 420px) {
+  :root { --tile-size: 66px; --gap: 5px; }
+  .site-title { font-size: 18px; }
+  .app { padding: 1rem 0.75rem 2rem; }
+  .stat-value { font-size: 17px; }
+  .tile { font-size: 20px; }
+}
+
+@media (max-width: 360px) {
+  :root { --tile-size: 58px; --gap: 4px; }
+  .tile { font-size: 17px; }
+  .controls-bar { flex-direction: column; align-items: stretch; }
+  .primary-btn { justify-content: center; }
+}
+
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 99px; }
+  </style>
+</head>
+<body>
+
+  <div class="bg-grid" aria-hidden="true"></div>
+
+  <div class="app">
+
+    <header class="header">
+      <div class="header-left">
+        <div class="logo">15</div>
+        <div class="header-text">
+          <h1 class="site-title">PUZZLE 15</h1>
+          <p class="site-sub">Sliding Tile Challenge</p>
+        </div>
+      </div>
+      <div class="header-right">
+        <button class="icon-btn" id="theme-toggle" title="Toggle Theme" aria-label="Toggle dark/light mode">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+        </button>
+        <button class="icon-btn" id="sound-toggle" title="Toggle Sound" aria-label="Toggle sound">
+          <svg id="sound-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="controls-bar">
+      <div class="difficulty-group">
+        <span class="group-label">Mode</span>
+        <div class="seg-control">
+          <button class="seg-btn active" data-diff="easy">Mudah</button>
+          <button class="seg-btn" data-diff="medium">Sedang</button>
+          <button class="seg-btn" data-diff="hard">Susah</button>
+        </div>
+      </div>
+      <button class="primary-btn" id="new-game-btn">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+        Permainan Baru
+      </button>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat">
+        <span class="stat-label">Langkah</span>
+        <span class="stat-value" id="moves-val">0</span>
+      </div>
+      <div class="stat-divider"></div>
+      <div class="stat">
+        <span class="stat-label">Waktu</span>
+        <span class="stat-value mono" id="timer-val">0:00</span>
+      </div>
+      <div class="stat-divider"></div>
+      <div class="stat">
+        <span class="stat-label">Rekor</span>
+        <span class="stat-value" id="best-val">—</span>
+      </div>
+      <div class="stat-divider"></div>
+      <div class="stat">
+        <span class="stat-label">Benar</span>
+        <span class="stat-value accent" id="correct-val">0/15</span>
+      </div>
+    </div>
+
+    <div class="progress-wrap">
+      <div class="progress-track">
+        <div class="progress-fill" id="progress-fill"></div>
+      </div>
+      <span class="progress-label" id="progress-label">0%</span>
+    </div>
+
+    <div class="board-container">
+      <div class="board" id="board" role="grid" aria-label="Papan puzzle 4x4"></div>
+      <div class="win-screen" id="win-screen" aria-live="polite">
+        <div class="win-inner">
+          <div class="win-star">★</div>
+          <h2 class="win-title">Selesai!</h2>
+          <p class="win-stats" id="win-stats"></p>
+          <button class="win-btn" id="win-replay">Main Lagi</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="action-row">
+      <button class="action-btn" id="undo-btn">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>
+        Undo
+      </button>
+      <button class="action-btn" id="hint-btn">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        Petunjuk
+      </button>
+      <button class="action-btn" id="scramble-btn">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
+        Acak
+      </button>
+    </div>
+
+    <div class="kbd-hint">
+      <kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> tombol arah &nbsp;·&nbsp; <kbd>U</kbd> undo &nbsp;·&nbsp; <kbd>N</kbd> game baru
+    </div>
+
+    <div class="leaderboard">
+      <h3 class="lb-title">Papan Skor</h3>
+      <table class="lb-table">
+        <thead>
+          <tr><th>Mode</th><th>Langkah Terbaik</th><th>Waktu Terbaik</th></tr>
+        </thead>
+        <tbody id="lb-body"></tbody>
+      </table>
+    </div>
+
+  </div>
+
+  <script>
+/**
+ * PUZZLE 15 — game.js (inline)
+ * Sliding tile puzzle — pure vanilla JS
+ * License: MIT
+ */
+'use strict';
+
+const GOAL_STATE  = [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,0];
+const GRID_SIZE   = 4;
+const SHUFFLE_MAP = { easy: 40, medium: 120, hard: 300 };
+
+const state = {
+  tiles:    [...GOAL_STATE],
+  moves:    0,
+  seconds:  0,
+  started:  false,
+  diff:     'easy',
+  history:  [],
+  soundOn:  true,
+  dark:     false,
+  best:     { easy: null, medium: null, hard: null },
+  bestTime: { easy: null, medium: null, hard: null },
+};
+
+let timerInterval = null;
+
+const $ = id => document.getElementById(id);
+const dom = {
+  board:        $('board'),
+  movesVal:     $('moves-val'),
+  timerVal:     $('timer-val'),
+  bestVal:      $('best-val'),
+  correctVal:   $('correct-val'),
+  progressFill: $('progress-fill'),
+  progressLbl:  $('progress-label'),
+  winScreen:    $('win-screen'),
+  winStats:     $('win-stats'),
+  winReplay:    $('win-replay'),
+  newGameBtn:   $('new-game-btn'),
+  undoBtn:      $('undo-btn'),
+  hintBtn:      $('hint-btn'),
+  scrambleBtn:  $('scramble-btn'),
+  themeToggle:  $('theme-toggle'),
+  soundToggle:  $('sound-toggle'),
+  soundIcon:    $('sound-icon'),
+  lbBody:       $('lb-body'),
+};
+
+/* ── Audio ─────────────────────────────────────────── */
+let audioCtx = null;
+function getAudioCtx() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  return audioCtx;
+}
+function playTone(freq = 440, duration = 0.08, type = 'sine', gain = 0.15) {
+  if (!state.soundOn) return;
+  try {
+    const ctx = getAudioCtx();
+    const osc = ctx.createOscillator();
+    const g   = ctx.createGain();
+    osc.connect(g); g.connect(ctx.destination);
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, ctx.currentTime);
+    g.gain.setValueAtTime(gain, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+    osc.start(ctx.currentTime);
+    osc.stop(ctx.currentTime + duration);
+  } catch (_) {}
+}
+const playSlide   = () => playTone(300, 0.07, 'sine', 0.1);
+const playCorrect = () => playTone(520, 0.12, 'sine', 0.12);
+const playUndo    = () => playTone(220, 0.1, 'sine', 0.08);
+const playError   = () => playTone(180, 0.1, 'sawtooth', 0.05);
+function playWin() {
+  [523,659,784,1047].forEach((f,i) => setTimeout(() => playTone(f, 0.25, 'sine', 0.2), i * 100));
+}
+
+/* ── Puzzle Logic ──────────────────────────────────── */
+function getNeighbors(idx) {
+  const row = Math.floor(idx / GRID_SIZE), col = idx % GRID_SIZE, r = [];
+  if (row > 0)            r.push(idx - GRID_SIZE);
+  if (row < GRID_SIZE-1)  r.push(idx + GRID_SIZE);
+  if (col > 0)            r.push(idx - 1);
+  if (col < GRID_SIZE-1)  r.push(idx + 1);
+  return r;
+}
+
+function shuffleTiles(n) {
+  let last = -1;
+  for (let i = 0; i < n; i++) {
+    const empty = state.tiles.indexOf(0);
+    const nb    = getNeighbors(empty).filter(x => x !== last);
+    const pick  = nb[Math.floor(Math.random() * nb.length)];
+    [state.tiles[empty], state.tiles[pick]] = [state.tiles[pick], state.tiles[empty]];
+    last = empty;
+  }
+}
+
+const isSolved    = () => state.tiles.every((v,i) => v === GOAL_STATE[i]);
+const countCorrect = () => state.tiles.filter((v,i) => v !== 0 && v === GOAL_STATE[i]).length;
+
+function moveTile(tileIdx) {
+  const emptyIdx = state.tiles.indexOf(0);
+  if (!getNeighbors(emptyIdx).includes(tileIdx)) { playError(); return false; }
+  state.history.push([...state.tiles]);
+  if (state.history.length > 100) state.history.shift();
+  [state.tiles[emptyIdx], state.tiles[tileIdx]] = [state.tiles[tileIdx], state.tiles[emptyIdx]];
+  state.moves++;
+  if (!state.started) startTimer();
+  (GOAL_STATE[emptyIdx] === state.tiles[emptyIdx] ? playCorrect : playSlide)();
+  render();
+  updateHUD();
+  if (isSolved()) setTimeout(onWin, 200);
+  return true;
+}
+
+function undoMove() {
+  if (!state.history.length) return;
+  state.tiles = state.history.pop();
+  state.moves = Math.max(0, state.moves - 1);
+  playUndo();
+  render();
+  updateHUD();
+}
+
+/* ── Timer ─────────────────────────────────────────── */
+function startTimer() {
+  state.started = true;
+  clearInterval(timerInterval);
+  timerInterval = setInterval(() => {
+    state.seconds++;
+    dom.timerVal.textContent = formatTime(state.seconds);
+  }, 1000);
+}
+function stopTimer() { clearInterval(timerInterval); timerInterval = null; }
+function formatTime(s) { return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`; }
+
+/* ── Win ───────────────────────────────────────────── */
+function onWin() {
+  stopTimer();
+  playWin();
+  const d = state.diff;
+  if (state.best[d] === null || state.moves < state.best[d]) {
+    state.best[d]     = state.moves;
+    state.bestTime[d] = state.seconds;
+    saveLocal();
+  }
+  dom.winStats.textContent = `${state.moves} langkah  ·  ${formatTime(state.seconds)}`;
+  dom.winScreen.classList.add('show');
+  updateLeaderboard();
+}
+
+/* ── New Game ──────────────────────────────────────── */
+function newGame() {
+  stopTimer();
+  state.tiles   = [...GOAL_STATE];
+  state.moves   = 0;
+  state.seconds = 0;
+  state.started = false;
+  state.history = [];
+  shuffleTiles(SHUFFLE_MAP[state.diff]);
+  dom.winScreen.classList.remove('show');
+  dom.timerVal.textContent = '0:00';
+  render();
+  updateHUD();
+}
+
+/* ── Render ────────────────────────────────────────── */
+function render() {
+  const emptyIdx  = state.tiles.indexOf(0);
+  const neighbors = getNeighbors(emptyIdx);
+  const frag      = document.createDocumentFragment();
+
+  state.tiles.forEach((val, idx) => {
+    const div = document.createElement('div');
+    div.className = 'tile';
+    div.setAttribute('role', 'gridcell');
+
+    if (val === 0) {
+      div.classList.add('empty');
+      div.setAttribute('aria-label', 'kotak kosong');
+    } else {
+      const isCorrect = val === GOAL_STATE[idx];
+      const isMovable = neighbors.includes(idx);
+      div.classList.add(isCorrect ? 'correct' : 'normal');
+      if (isMovable) div.classList.add('movable');
+      div.setAttribute('tabindex', isMovable ? '0' : '-1');
+      div.setAttribute('aria-label', `ubin ${val}${isCorrect ? ', posisi benar':''}`);
+      div.innerHTML = `${val}<span class="tile-idx">${idx+1}</span>`;
+      if (isMovable) {
+        div.addEventListener('click', () => {
+          div.classList.add('slide-in');
+          moveTile(idx);
+          setTimeout(() => div.classList.remove('slide-in'), 150);
+        });
+        div.addEventListener('keydown', e => {
+          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); moveTile(idx); }
+        });
+      }
+    }
+    frag.appendChild(div);
+  });
+  dom.board.replaceChildren(frag);
+}
+
+/* ── HUD ───────────────────────────────────────────── */
+function updateHUD() {
+  const correct = countCorrect();
+  const pct     = Math.round((correct / 15) * 100);
+  dom.movesVal.textContent       = state.moves;
+  dom.correctVal.textContent     = `${correct}/15`;
+  dom.progressFill.style.width   = pct + '%';
+  dom.progressLbl.textContent    = pct + '%';
+  dom.bestVal.textContent        = state.best[state.diff] ?? '—';
+  dom.undoBtn.disabled           = state.history.length === 0;
+}
+
+function updateLeaderboard() {
+  const modes = [{key:'easy',label:'Mudah'},{key:'medium',label:'Sedang'},{key:'hard',label:'Susah'}];
+  dom.lbBody.innerHTML = modes.map(({key,label}) => {
+    const b = state.best[key], t = state.bestTime[key];
+    return `<tr><td>${label}</td><td class="${b!==null?'highlight':''}">${b??'—'}</td><td>${t!==null?formatTime(t):'—'}</td></tr>`;
+  }).join('');
+}
+
+/* ── Hint ──────────────────────────────────────────── */
+function showHint() {
+  const nb    = getNeighbors(state.tiles.indexOf(0));
+  const tiles = dom.board.querySelectorAll('.tile');
+  nb.forEach(ni => {
+    const el = tiles[ni];
+    if (el && !el.classList.contains('empty')) {
+      el.classList.remove('hint-glow');
+      void el.offsetWidth;
+      el.classList.add('hint-glow');
+      el.addEventListener('animationend', () => el.classList.remove('hint-glow'), { once: true });
+    }
+  });
+  playTone(440, 0.05);
+}
+
+/* ── Keyboard ──────────────────────────────────────── */
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  const empty = state.tiles.indexOf(0);
+  const row = Math.floor(empty / GRID_SIZE), col = empty % GRID_SIZE;
+  const map = {
+    ArrowUp:    row < GRID_SIZE-1 ? empty + GRID_SIZE : -1,
+    ArrowDown:  row > 0           ? empty - GRID_SIZE : -1,
+    ArrowLeft:  col < GRID_SIZE-1 ? empty + 1         : -1,
+    ArrowRight: col > 0           ? empty - 1         : -1,
+  };
+  if (map[e.key] !== undefined) { e.preventDefault(); if (map[e.key] >= 0) moveTile(map[e.key]); return; }
+  const k = e.key.toLowerCase();
+  if (k === 'u') undoMove();
+  if (k === 'n') newGame();
+  if (k === 'h') showHint();
+});
+
+/* ── Touch / Swipe ─────────────────────────────────── */
+(function() {
+  let sx = 0, sy = 0;
+  dom.board.addEventListener('touchstart', e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+  dom.board.addEventListener('touchend', e => {
+    const dx = e.changedTouches[0].clientX - sx;
+    const dy = e.changedTouches[0].clientY - sy;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < 20) return;
+    const empty = state.tiles.indexOf(0);
+    const row = Math.floor(empty/GRID_SIZE), col = empty%GRID_SIZE;
+    let t = -1;
+    if (Math.abs(dx) > Math.abs(dy)) {
+      if (dx > 0 && col > 0)           t = empty - 1;
+      if (dx < 0 && col < GRID_SIZE-1) t = empty + 1;
+    } else {
+      if (dy > 0 && row > 0)           t = empty - GRID_SIZE;
+      if (dy < 0 && row < GRID_SIZE-1) t = empty + GRID_SIZE;
+    }
+    if (t >= 0) moveTile(t);
+  }, { passive: true });
+})();
+
+/* ── Theme ─────────────────────────────────────────── */
+function applyTheme() { document.documentElement.setAttribute('data-theme', state.dark ? 'dark' : ''); }
+dom.themeToggle.addEventListener('click', () => { state.dark = !state.dark; applyTheme(); saveLocal(); });
+
+/* ── Sound ─────────────────────────────────────────── */
+const SOUND_ON  = `<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>`;
+const SOUND_OFF = `<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/>`;
+dom.soundToggle.addEventListener('click', () => {
+  state.soundOn = !state.soundOn;
+  dom.soundIcon.innerHTML = state.soundOn ? SOUND_ON : SOUND_OFF;
+  saveLocal();
+});
+
+/* ── Difficulty ────────────────────────────────────── */
+document.querySelectorAll('.seg-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.seg-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.diff = btn.dataset.diff;
+    newGame();
+  });
+});
+
+/* ── Buttons ───────────────────────────────────────── */
+dom.newGameBtn.addEventListener('click', newGame);
+dom.undoBtn.addEventListener('click', undoMove);
+dom.hintBtn.addEventListener('click', showHint);
+dom.winReplay.addEventListener('click', newGame);
+dom.scrambleBtn.addEventListener('click', () => {
+  shuffleTiles(SHUFFLE_MAP[state.diff]);
+  state.moves = 0; state.seconds = 0; state.started = false; state.history = [];
+  stopTimer();
+  dom.timerVal.textContent = '0:00';
+  dom.winScreen.classList.remove('show');
+  render(); updateHUD();
+});
+
+/* ── LocalStorage ──────────────────────────────────── */
+const LS_KEY = 'puzzle15_data';
+function saveLocal() {
+  try { localStorage.setItem(LS_KEY, JSON.stringify({ best: state.best, bestTime: state.bestTime, dark: state.dark, soundOn: state.soundOn })); } catch(_) {}
+}
+function loadLocal() {
+  try {
+    const d = JSON.parse(localStorage.getItem(LS_KEY) || 'null');
+    if (!d) return;
+    if (d.best)                          Object.assign(state.best, d.best);
+    if (d.bestTime)                      Object.assign(state.bestTime, d.bestTime);
+    if (typeof d.dark    === 'boolean')  state.dark    = d.dark;
+    if (typeof d.soundOn === 'boolean')  state.soundOn = d.soundOn;
+  } catch(_) {}
+}
+
+/* ── Init ──────────────────────────────────────────── */
+loadLocal();
+applyTheme();
+if (!state.soundOn) dom.soundIcon.innerHTML = SOUND_OFF;
+updateLeaderboard();
+newGame();
+  </script>
+</body>
+</html>
